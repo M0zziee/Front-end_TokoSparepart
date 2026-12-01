@@ -56,13 +56,13 @@ src/
 └── types/
 ```
 
-Panggilan API lewat `src/lib/api.ts` (`api()`), bukan `fetch` langsung. Halaman Produk sudah memakai API (daftar, tambah, nonaktifkan). Halaman lain masih placeholder sampai modul backend terkait selesai.
+Panggilan API lewat `src/lib/api.ts` (`api()`), bukan `fetch` langsung. Halaman Produk dan Stok sudah memakai API. Halaman Penjualan dan Laporan masih placeholder sampai modul backend terkait selesai.
 
 ## Auth & Role
 
 - Login lewat `/login`; sesi dibaca `SessionProvider` (`src/lib/session.tsx`) dari `GET /auth/me`.
 - `ADMIN`: semua menu. `KASIR`: dashboard, produk (baca), stok (baca), penjualan. Menu Laporan disembunyikan dan `/reports` diarahkan ke `/sales`.
-- Form tambah produk dan tombol nonaktifkan hanya muncul untuk `ADMIN`. Backend tetap menolak request kasir (403), UI bukan pengaman.
+- Form tambah produk, tombol nonaktifkan, dan form catat pergerakan stok hanya muncul untuk `ADMIN`. Backend tetap menolak request kasir (403), UI bukan pengaman.
 - Logout ada di footer sidebar.
 
 ## Deployment (Vercel)

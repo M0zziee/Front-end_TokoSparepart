@@ -219,6 +219,7 @@ export default function ProductsPage() {
                   <TableHead>SKU</TableHead>
                   <TableHead>Nama</TableHead>
                   <TableHead>Kategori</TableHead>
+                  <TableHead className="text-right">Stok</TableHead>
                   <TableHead className="text-right">Harga</TableHead>
                   {isAdmin && <TableHead className="text-right">Aksi</TableHead>}
                 </TableRow>
@@ -234,6 +235,9 @@ export default function ProductsPage() {
                       {product.categoryName ?? (
                         <span className="text-muted-foreground">—</span>
                       )}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {product.stock}
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
                       {formatRupiah(product.price)}

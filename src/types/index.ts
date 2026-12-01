@@ -18,6 +18,7 @@ export type Product = {
   categoryId: string | null;
   categoryName: string | null;
   price: number;
+  stock: number;
   active: boolean;
   createdAt: string;
   updatedAt: string;
@@ -28,6 +29,8 @@ export type StockMovementType = "in" | "out" | "adjustment";
 export type StockMovement = {
   id: string;
   productId: string;
+  sku: string;
+  productName: string;
   type: StockMovementType;
   qty: number;
   note: string | null;
