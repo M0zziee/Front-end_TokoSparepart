@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { ProductFormSheet } from "@/components/product-form-sheet";
+import { StockMovementSheet } from "@/components/stock-movement-sheet";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -9,15 +11,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -44,11 +37,10 @@ export default function ProductsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [sku, setSku] = useState("");
-  const [name, setName] = useState("");
-  const [price, setPrice] = useState("");
-  const [categoryId, setCategoryId] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [stockOpen, setStockOpen] = useState(false);
+  const [stockProductId, setStockProductId] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -70,30 +62,19 @@ export default function ProductsPage() {
     void refresh().finally(() => setLoading(false));
   }, [refresh]);
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setSaving(true);
-    setError(null);
-    try {
-      await api<Product>("/products", {
-        method: "POST",
-        body: JSON.stringify({
-          sku,
-          name,
-          price: Number(price),
-          categoryId,
-        }),
-      });
-      setSku("");
-      setName("");
-      setPrice("");
-      setCategoryId(null);
-      await refresh();
-    } catch (err) {
-      setError(errorMessage(err, "Gagal menyimpan produk"));
-    } finally {
-      setSaving(false);
-    }
+  function openCreate() {
+    setEditingProduct(null);
+    setFormOpen(true);
+  }
+
+  function openEdit(product: Product) {
+    setEditingProduct(product);
+    setFormOpen(true);
+  }
+
+  function openStock(product: Product) {
+    setStockProductId(product.id);
+    setStockOpen(true);
   }
 
   async function handleDeactivate(product: Product) {
@@ -109,96 +90,20 @@ export default function ProductsPage() {
 
   return (
     <div className="flex flex-col gap-4 px-4 lg:px-6">
-      <div>
-        <h1 className="text-2xl font-bold">Produk</h1>
-        <p className="text-muted-foreground">
-          Tambah produk dan kelola daftar produk aktif.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold">Produk</h1>
+          <p className="text-muted-foreground">
+            Tambah produk dan kelola daftar produk aktif.
+          </p>
+        </div>
+        {isAdmin && <Button onClick={openCreate}>Tambah produk</Button>}
       </div>
 
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
-      )}
-
-      {isAdmin && (
-      <Card>
-        <CardHeader>
-          <CardTitle>Tambah produk</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit}>
-            <FieldGroup>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field>
-                  <FieldLabel htmlFor="sku">SKU</FieldLabel>
-                  <Input
-                    id="sku"
-                    value={sku}
-                    onChange={(e) => setSku(e.target.value)}
-                    placeholder="OLI-10W40"
-                    required
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="name">Nama</FieldLabel>
-                  <Input
-                    id="name"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Oli Mesin 10W-40"
-                    required
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="price">Harga (Rp)</FieldLabel>
-                  <Input
-                    id="price"
-                    type="number"
-                    min="0"
-                    step="1"
-                    value={price}
-                    onChange={(e) => setPrice(e.target.value)}
-                    required
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="category">Kategori</FieldLabel>
-                  <Select
-                    items={[
-                      { value: null, label: "Tanpa kategori" },
-                      ...categories.map((category) => ({
-                        value: category.id,
-                        label: category.name,
-                      })),
-                    ]}
-                    value={categoryId}
-                    onValueChange={(value) => setCategoryId(value)}
-                  >
-                    <SelectTrigger id="category" className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={null}>Tanpa kategori</SelectItem>
-                      {categories.map((category) => (
-                        <SelectItem key={category.id} value={category.id}>
-                          {category.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-                <div className="sm:col-span-2">
-                  <Button type="submit" disabled={saving}>
-                    {saving ? "Menyimpan..." : "Simpan produk"}
-                  </Button>
-                </div>
-              </div>
-            </FieldGroup>
-          </form>
-        </CardContent>
-      </Card>
       )}
 
       <Card>
@@ -210,7 +115,9 @@ export default function ProductsPage() {
             <p className="text-sm text-muted-foreground">Memuat produk...</p>
           ) : products.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              Belum ada produk. Tambah produk pertama di atas.
+              {isAdmin
+                ? "Belum ada produk. Klik Tambah produk untuk menambah produk pertama."
+                : "Belum ada produk."}
             </p>
           ) : (
             <Table>
@@ -244,13 +151,29 @@ export default function ProductsPage() {
                     </TableCell>
                     {isAdmin && (
                       <TableCell className="text-right">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => void handleDeactivate(product)}
-                        >
-                          Nonaktifkan
-                        </Button>
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => openEdit(product)}
+                          >
+                            Edit
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => openStock(product)}
+                          >
+                            Ubah stok
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => void handleDeactivate(product)}
+                          >
+                            Nonaktifkan
+                          </Button>
+                        </div>
                       </TableCell>
                     )}
                   </TableRow>
@@ -265,6 +188,25 @@ export default function ProductsPage() {
         Produk nonaktif disembunyikan dari daftar. Riwayat stok dan penjualan
         tetap tersimpan.
       </p>
+
+      {isAdmin && (
+        <>
+          <ProductFormSheet
+            open={formOpen}
+            onOpenChange={setFormOpen}
+            product={editingProduct}
+            categories={categories}
+            onSaved={refresh}
+          />
+          <StockMovementSheet
+            open={stockOpen}
+            onOpenChange={setStockOpen}
+            products={products}
+            initialProductId={stockProductId}
+            onSaved={refresh}
+          />
+        </>
+      )}
     </div>
   );
 }

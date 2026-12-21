@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   // Browser memakai origin frontend; rewrite menjaga cookie sesi tetap first-party.
   async rewrites() {
     const apiUrl = process.env.API_URL ?? "http://localhost:3001";
